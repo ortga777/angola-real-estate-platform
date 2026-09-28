@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
@@ -120,7 +120,7 @@ export class AuthService {
     if (!secret) throw new Error('JWT_ACCESS_SECRET is not configured.');
     return this.jwt.signAsync({ sub: userId, roles }, {
       secret,
-      expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+      expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN ?? '15m') as JwtSignOptions['expiresIn'],
     });
   }
 
