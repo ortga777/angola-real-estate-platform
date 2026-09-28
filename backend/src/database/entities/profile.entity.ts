@@ -23,11 +23,11 @@ export class ProfileEntity {
   @JoinColumn({ name: 'user_id' })
   user!: UserEntity;
 
-  @Column({ name: 'first_name', type: 'varchar', length: 120 })
-  firstName!: string;
+  @Column({ name: 'first_name', type: 'varchar', length: 120, nullable: true })
+  firstName!: string | null;
 
-  @Column({ name: 'last_name', type: 'varchar', length: 120 })
-  lastName!: string;
+  @Column({ name: 'last_name', type: 'varchar', length: 120, nullable: true })
+  lastName!: string | null;
 
   @Column({ name: 'display_name', type: 'varchar', length: 180, nullable: true })
   displayName!: string | null;
