@@ -21,7 +21,7 @@ export class PropertiesController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.properties.findOne(id);
+    return this.properties.findPublic(id);
   }
 
   @UseGuards(JwtAuthGuard, PermissionsGuard, ResourceAuthorizationGuard)
