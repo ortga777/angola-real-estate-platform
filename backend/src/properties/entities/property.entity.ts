@@ -45,6 +45,27 @@ export class PropertyEntity {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 
+  @Column({ name: 'address_line', type: 'varchar', length: 255, nullable: true })
+  addressLine!: string | null;
+
+  @Column({ name: 'neighborhood', type: 'varchar', length: 120, nullable: true })
+  neighborhood!: string | null;
+
+  @Column({ name: 'municipality', type: 'varchar', length: 120, nullable: true })
+  municipality!: string | null;
+
+  @Column({ name: 'province', type: 'varchar', length: 120, nullable: true })
+  province!: string | null;
+
+  @Column({ name: 'country_code', type: 'char', length: 2, default: 'AO' })
+  countryCode!: string;
+
+  @Column({ name: 'latitude', type: 'double precision', nullable: true })
+  latitude!: number | null;
+
+  @Column({ name: 'longitude', type: 'double precision', nullable: true })
+  longitude!: number | null;
+
   @Column({ type: 'numeric', precision: 14, scale: 2, nullable: true })
   areaSqm!: string | null;
 
