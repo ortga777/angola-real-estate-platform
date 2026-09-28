@@ -1,11 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { ListingsService } from './listings.service';
-import { ListingStatus, ListingType } from './entities';
+import { ListingCurrency, ListingStatus, ListingType } from './entities';
 
 describe('ListingsService', () => {
   const listings = {
-    create: jest.fn((value) => value),
-    save: jest.fn((value) => Promise.resolve({ id: 'listing-1', ...value })),
+    create: jest.fn((value: any) => value),
+    save: jest.fn(async (value: any) => ({ id: 'listing-1', ...value })),
     findOneBy: jest.fn(),
   };
   const properties = { findOne: jest.fn() };
@@ -32,7 +32,7 @@ describe('ListingsService', () => {
         propertyId: 'property-1',
         listingType: ListingType.RENT,
         price: 100000,
-        currency: 'AOA',
+        currency: ListingCurrency.AOA,
         title: 'Apartamento',
       },
     )).rejects.toBeInstanceOf(BadRequestException);
