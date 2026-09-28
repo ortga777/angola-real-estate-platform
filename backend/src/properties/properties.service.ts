@@ -27,6 +27,12 @@ export class PropertiesService {
     return { data: property };
   }
 
+  async findPublic(id: string) {
+    const property = await this.properties.findOneBy({ id, status: PropertyStatus.ACTIVE });
+    if (!property) throw new NotFoundException('Property not found.');
+    return { data: property };
+  }
+
   async update(id: string, dto: UpdatePropertyDto) {
     const property = await this.properties.findOneBy({ id });
     if (!property) throw new NotFoundException('Property not found.');
