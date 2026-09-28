@@ -2,6 +2,13 @@ import { Body, Controller, Post, Req } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { PermissionsGuard } from './guards/permissions.guard';
+import { Roles } from './decorators/roles.decorator';
+import { Permissions } from './decorators/permissions.decorator';
+import { UseGuards } from '@nestjs/common';
+import { RoleCode } from '../database/entities/role.entity';
 
 class RegisterDto {
   @IsEmail()
@@ -53,7 +60,10 @@ export class AuthController {
     return this.authService.refresh(dto.refreshToken);
   }
 
-  @Post('logout')
+  @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+  @Roles(RoleCode.ADMIN)
+  @Permissions('user:read')
+  @Post('admin-check')
   logout(@Body() dto: RefreshDto) {
     return this.authService.logout(dto.refreshToken);
   }
