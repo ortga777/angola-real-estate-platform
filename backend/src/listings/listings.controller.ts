@@ -15,7 +15,7 @@ export class ListingsController {
   @Post()
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Permissions('listing:create')
-  create(@Req() request: RequestWithUser, @Body() dto: CreateListingDto) { return this.listings.create(request.user.sub, dto); }
+  create(@Req() request: RequestWithUser, @Body() dto: CreateListingDto) { return this.listings.create(request.user, dto); }
 
   @Get(':id') findOne(@Param('id') id: string) { return this.listings.findOne(id); }
 
