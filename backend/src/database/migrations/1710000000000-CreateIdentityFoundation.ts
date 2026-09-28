@@ -38,8 +38,8 @@ export class CreateIdentityFoundation1710000000000 implements MigrationInterface
       CREATE TABLE "profiles" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "user_id" uuid NOT NULL,
-        "first_name" varchar(120) NOT NULL,
-        "last_name" varchar(120) NOT NULL,
+        "first_name" varchar(120),
+        "last_name" varchar(120),
         "display_name" varchar(180),
         "avatar_url" text,
         "bio" text,
