@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { PropertiesModule } from './properties/properties.module';
 import { UsersModule } from './users/users.module';
+import { ListingsModule } from './listings/listings.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     PropertiesModule,
     UsersModule,
+    ListingsModule,
     HealthModule,
   ],
 })
