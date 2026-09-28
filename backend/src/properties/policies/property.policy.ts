@@ -29,6 +29,12 @@ export class PropertyPolicy {
     if (context.roles.includes(RoleCode.ADMIN)) return true;
     if (action === 'read') return property.status !== 'archived';
 
+    if (action === 'create_listing') {
+      return property.createdById === context.userId ||
+        (context.roles.includes(RoleCode.OWNER) && !!(await this.owners.findOneBy({ propertyId, userId: context.userId }))) ||
+        (context.roles.includes(RoleCode.AGENT) && !!(await this.agents.findOneBy({ propertyId, userId: context.userId })));
+    }
+
     if (action !== 'update' && action !== 'delete' && action !== 'publish') {
       return false;
     }
