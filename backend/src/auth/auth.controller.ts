@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import { Request } from 'express';
 import { AuthService } from './auth.service';
@@ -7,7 +7,6 @@ import { RolesGuard } from './guards/roles.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 import { Roles } from './decorators/roles.decorator';
 import { Permissions } from './decorators/permissions.decorator';
-import { UseGuards } from '@nestjs/common';
 import { RoleCode } from '../database/entities/role.entity';
 
 class RegisterDto {
@@ -64,6 +63,11 @@ export class AuthController {
   @Roles(RoleCode.ADMIN)
   @Permissions('user:read')
   @Post('admin-check')
+  adminCheck() {
+    return { data: { authorized: true } };
+  }
+
+  @Post('logout')
   logout(@Body() dto: RefreshDto) {
     return this.authService.logout(dto.refreshToken);
   }
