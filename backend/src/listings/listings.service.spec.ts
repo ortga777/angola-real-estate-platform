@@ -4,8 +4,8 @@ import { ListingCurrency, ListingStatus, ListingType } from './entities';
 
 describe('ListingsService', () => {
   const listings = {
-    create: jest.fn((value: any) => value),
-    save: jest.fn(async (value: any) => ({ id: 'listing-1', ...value })),
+    create: jest.fn((value: any) => ({ id: 'listing-1', ...value })),
+    save: jest.fn(async (value: any) => value),
     findOneBy: jest.fn(),
   };
   const properties = { findOne: jest.fn() };
@@ -48,7 +48,7 @@ describe('ListingsService', () => {
         propertyId: 'property-1',
         listingType: ListingType.SALE,
         price: 25000000,
-        currency: 'AOA',
+        currency: ListingCurrency.AOA,
         title: 'Apartamento',
       },
     );
