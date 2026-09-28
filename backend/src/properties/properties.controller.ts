@@ -12,7 +12,8 @@ import { RequestWithUser } from '../auth/auth.types';
 export class PropertiesController {
   constructor(private readonly properties: PropertiesService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('property:create')
   @Post()
   create(@Body() dto: CreatePropertyDto, @Req() request: RequestWithUser) {
     return this.properties.create(request.user.sub, dto);
