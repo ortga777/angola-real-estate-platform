@@ -1,17 +1,13 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Repository } from 'typeorm';
+import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
-import { randomBytes, createHash } from 'node:crypto';
-import { UserEntity, UserStatus } from '../database/entities/user.entity';
+import { createHash, randomBytes } from 'node:crypto';
+import { Repository } from 'typeorm';
 import { ProfileEntity } from '../database/entities/profile.entity';
-import { RoleEntity, RoleCode } from '../database/entities/role.entity';
+import { RoleCode, RoleEntity } from '../database/entities/role.entity';
 import { UserRoleEntity } from '../database/entities/user-role.entity';
+import { UserEntity, UserStatus } from '../database/entities/user.entity';
 import { UserSessionEntity } from '../database/entities/user-session.entity';
 
 @Injectable()
@@ -27,7 +23,9 @@ export class AuthService {
 
   async register(email: string, password: string, phone?: string) {
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await this.users.findOne({ where: [{ email: normalizedEmail }, ...(phone ? [{ phone }] : [])] });
+    const existing = await this.users.findOne({
+      where: phone ? [{ email: normalizedEmail }, { phone }] : [{ email: normalizedEmail }],
+    });
     if (existing) throw new ConflictException('Unable to create account with the supplied credentials.');
 
     const user = await this.users.save(this.users.create({
@@ -49,16 +47,13 @@ export class AuthService {
     if (!user || user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
       throw new UnauthorizedException('Invalid credentials.');
     }
+    if (!(await argon2.verify(user.passwordHash, password))) {
+      throw new UnauthorizedException('Invalid credentials.');
+    }
 
-    const valid = await argon2.verify(user.passwordHash, password);
-    if (!valid) throw new UnauthorizedException('Invalid credentials.');
-
-    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: ['role'] });
+    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: { role: true } });
     const roleCodes = roles.map((item) => item.role.code);
-    const accessToken = await this.jwt.signAsync(
-      { sub: user.id, roles: roleCodes },
-      { secret: process.env.JWT_ACCESS_SECRET, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m' },
-    );
+    const accessToken = await this.issueAccessToken(user.id, roleCodes);
     const refreshToken = randomBytes(48).toString('base64url');
 
     await this.sessions.save(this.sessions.create({
@@ -70,6 +65,7 @@ export class AuthService {
     }));
 
     user.lastLoginAt = new Date();
+    if (user.status === UserStatus.PENDING) user.status = UserStatus.ACTIVE;
     await this.users.save(user);
 
     return { data: { accessToken, refreshToken, user: { id: user.id, email: user.email, roles: roleCodes } } };
@@ -86,15 +82,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token.');
     }
 
-    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: ['role'] });
+    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: { role: true } });
     const roleCodes = roles.map((item) => item.role.code);
-    const accessToken = await this.jwt.signAsync(
-      { sub: user.id, roles: roleCodes },
-      { secret: process.env.JWT_ACCESS_SECRET, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m' },
-    );
     session.lastUsedAt = new Date();
     await this.sessions.save(session);
-    return { data: { accessToken } };
+
+    return { data: { accessToken: await this.issueAccessToken(user.id, roleCodes) } };
   }
 
   async logout(refreshToken: string) {
@@ -104,6 +97,15 @@ export class AuthService {
       await this.sessions.save(session);
     }
     return { data: { success: true } };
+  }
+
+  private issueAccessToken(userId: string, roles: RoleCode[]) {
+    const secret = process.env.JWT_ACCESS_SECRET;
+    if (!secret) throw new Error('JWT_ACCESS_SECRET is not configured.');
+    return this.jwt.signAsync({ sub: userId, roles }, {
+      secret,
+      expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
+    });
   }
 
   private hashToken(token: string) {
