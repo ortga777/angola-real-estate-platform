@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PropertiesService } from '../properties/properties.service';
+import { PropertyPolicy } from '../properties/policies/property.policy';
+import { AuthenticatedUser } from '../auth/auth.types';
 import {
   CreateListingDto,
   UpdateListingDto,
@@ -19,11 +21,15 @@ export class ListingsService {
     @InjectRepository(ListingEntity)
     private readonly listings: Repository<ListingEntity>,
     private readonly properties: PropertiesService,
+    private readonly propertyPolicy: PropertyPolicy,
   ) {}
 
-  async create(userId: string, dto: CreateListingDto) {
-    const property = await this.properties.findOne(dto.propertyId);
-    if (!property) throw new NotFoundException('Property not found.');
+  async create(user: AuthenticatedUser, dto: CreateListingDto) {
+    const propertyResult = await this.properties.findOne(dto.propertyId);
+    const property = propertyResult.data;
+    if (!(await this.propertyPolicy.can({ userId: user.sub, roles: user.roles }, 'create_listing', dto.propertyId))) {
+      throw new BadRequestException('You are not authorized to create a listing for this property.');
+    }
 
     if (dto.listingType === ListingType.RENT && !dto.rentalPeriod) {
       throw new BadRequestException('Rental period is required for rental listings.');
@@ -35,7 +41,7 @@ export class ListingsService {
 
     const listing = this.listings.create({
       propertyId: dto.propertyId,
-      createdById: userId,
+      createdById: user.sub,
       listingType: dto.listingType,
       status: ListingStatus.DRAFT,
       price: String(dto.price),
@@ -85,8 +91,9 @@ export class ListingsService {
     const listing = await this.listings.findOneBy({ id });
     if (!listing) throw new NotFoundException('Listing not found.');
 
-    const property = await this.properties.findOne(listing.propertyId);
-    if (!property) throw new NotFoundException('Property not found.');
+    const propertyResult = await this.properties.findOne(listing.propertyId);
+    const property = propertyResult.data;
+    if (property.status === 'archived') throw new BadRequestException('Archived properties cannot be published.');
 
     if (listing.expiresAt && listing.expiresAt <= new Date()) {
       throw new BadRequestException('Listing expiration must be in the future.');
