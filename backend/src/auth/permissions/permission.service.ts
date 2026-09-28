@@ -21,7 +21,9 @@ export class PermissionService {
     private readonly userRoles: Repository<UserRoleEntity>,
     @InjectRepository(RoleEntity)
     private readonly roles: Repository<RoleEntity>,
-  ) {}
+  ) {
+    void this.roles;
+  }
 
   async userHasPermissions(userId: string, required: string[]): Promise<boolean> {
     const rows = await this.userRoles.find({
