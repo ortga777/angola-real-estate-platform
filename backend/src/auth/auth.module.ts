@@ -7,6 +7,7 @@ import { UserRoleEntity } from '../database/entities/user-role.entity';
 import { UserEntity } from '../database/entities/user.entity';
 import { UserSessionEntity } from '../database/entities/user-session.entity';
 import { PropertiesModule } from '../properties/properties.module';
+import { ListingsModule } from '../listings/listings.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthorizationService } from './authorization.service';
@@ -27,6 +28,7 @@ import { PermissionService } from './permissions/permission.service';
     ]),
     JwtModule.register({}),
     PropertiesModule,
+    ListingsModule,
   ],
   controllers: [AuthController],
   providers: [
