@@ -6,6 +6,8 @@ import {
   PropertyOwnerEntity,
 } from './entities';
 import { PropertyPolicy } from './policies/property.policy';
+import { PropertiesController } from './properties.controller';
+import { PropertiesService } from './properties.service';
 
 @Module({
   imports: [
@@ -15,7 +17,8 @@ import { PropertyPolicy } from './policies/property.policy';
       PropertyAgentEntity,
     ]),
   ],
-  providers: [PropertyPolicy],
-  exports: [PropertyPolicy],
+  controllers: [PropertiesController],
+  providers: [PropertyPolicy, PropertiesService],
+  exports: [PropertyPolicy, PropertiesService],
 })
 export class PropertiesModule {}
