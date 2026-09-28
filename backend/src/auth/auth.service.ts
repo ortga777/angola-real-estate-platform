@@ -84,10 +84,26 @@ export class AuthService {
 
     const roles = await this.userRoles.find({ where: { userId: user.id }, relations: { role: true } });
     const roleCodes = roles.map((item) => item.role.code);
+    session.revokedAt = new Date();
     session.lastUsedAt = new Date();
     await this.sessions.save(session);
 
-    return { data: { accessToken: await this.issueAccessToken(user.id, roleCodes) } };
+    const nextRefreshToken = randomBytes(48).toString('base64url');
+    await this.sessions.save(this.sessions.create({
+      userId: user.id,
+      refreshTokenHash: this.hashToken(nextRefreshToken),
+      ipAddress: null,
+      userAgent: session.userAgent,
+      expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+      lastUsedAt: new Date(),
+    }));
+
+    return {
+      data: {
+        accessToken: await this.issueAccessToken(user.id, roleCodes),
+        refreshToken: nextRefreshToken,
+      },
+    };
   }
 
   async logout(refreshToken: string) {
