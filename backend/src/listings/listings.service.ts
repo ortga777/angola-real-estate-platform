@@ -62,6 +62,12 @@ export class ListingsService {
     return { data: listing };
   }
 
+  async findPublic(id: string) {
+    const listing = await this.listings.findOneBy({ id, status: ListingStatus.PUBLISHED });
+    if (!listing) throw new NotFoundException('Listing not found.');
+    return { data: listing };
+  }
+
   async update(id: string, dto: UpdateListingDto) {
     const listing = await this.listings.findOneBy({ id });
     if (!listing) throw new NotFoundException('Listing not found.');
