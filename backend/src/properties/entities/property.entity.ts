@@ -60,11 +60,14 @@ export class PropertyEntity {
   @Column({ name: 'country_code', type: 'char', length: 2, default: 'AO' })
   countryCode!: string;
 
-  @Column({ name: 'latitude', type: 'double precision', nullable: true })
-  latitude!: number | null;
-
-  @Column({ name: 'longitude', type: 'double precision', nullable: true })
-  longitude!: number | null;
+  @Column({
+    name: 'location',
+    type: 'geography',
+    spatialFeatureType: 'Point',
+    srid: 4326,
+    nullable: true,
+  })
+  location!: { type: 'Point'; coordinates: [number, number] } | null;
 
   @Column({ type: 'numeric', precision: 14, scale: 2, nullable: true })
   areaSqm!: string | null;
