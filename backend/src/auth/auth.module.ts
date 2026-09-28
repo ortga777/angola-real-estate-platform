@@ -6,11 +6,14 @@ import { RoleEntity } from '../database/entities/role.entity';
 import { UserRoleEntity } from '../database/entities/user-role.entity';
 import { UserEntity } from '../database/entities/user.entity';
 import { UserSessionEntity } from '../database/entities/user-session.entity';
+import { PropertiesModule } from '../properties/properties.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AuthorizationService } from './authorization.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { RolesGuard } from './guards/roles.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { ResourceAuthorizationGuard } from './guards/resource-authorization.guard';
+import { RolesGuard } from './guards/roles.guard';
 import { PermissionService } from './permissions/permission.service';
 
 @Module({
@@ -23,9 +26,18 @@ import { PermissionService } from './permissions/permission.service';
       UserSessionEntity,
     ]),
     JwtModule.register({}),
+    PropertiesModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, PermissionService, JwtAuthGuard, RolesGuard, PermissionsGuard],
-  exports: [AuthService],
+  providers: [
+    AuthService,
+    AuthorizationService,
+    PermissionService,
+    JwtAuthGuard,
+    RolesGuard,
+    PermissionsGuard,
+    ResourceAuthorizationGuard,
+  ],
+  exports: [AuthService, AuthorizationService],
 })
 export class AuthModule {}
