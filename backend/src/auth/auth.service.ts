@@ -1,0 +1,112 @@
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { JwtService } from '@nestjs/jwt';
+import { Repository } from 'typeorm';
+import * as argon2 from 'argon2';
+import { randomBytes, createHash } from 'node:crypto';
+import { UserEntity, UserStatus } from '../database/entities/user.entity';
+import { ProfileEntity } from '../database/entities/profile.entity';
+import { RoleEntity, RoleCode } from '../database/entities/role.entity';
+import { UserRoleEntity } from '../database/entities/user-role.entity';
+import { UserSessionEntity } from '../database/entities/user-session.entity';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @InjectRepository(UserEntity) private readonly users: Repository<UserEntity>,
+    @InjectRepository(ProfileEntity) private readonly profiles: Repository<ProfileEntity>,
+    @InjectRepository(RoleEntity) private readonly roles: Repository<RoleEntity>,
+    @InjectRepository(UserRoleEntity) private readonly userRoles: Repository<UserRoleEntity>,
+    @InjectRepository(UserSessionEntity) private readonly sessions: Repository<UserSessionEntity>,
+    private readonly jwt: JwtService,
+  ) {}
+
+  async register(email: string, password: string, phone?: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await this.users.findOne({ where: [{ email: normalizedEmail }, ...(phone ? [{ phone }] : [])] });
+    if (existing) throw new ConflictException('Unable to create account with the supplied credentials.');
+
+    const user = await this.users.save(this.users.create({
+      email: normalizedEmail,
+      phone: phone ?? null,
+      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+      status: UserStatus.PENDING,
+    }));
+
+    await this.profiles.save(this.profiles.create({ userId: user.id }));
+    const role = await this.roles.findOneByOrFail({ code: RoleCode.CONSUMER });
+    await this.userRoles.save(this.userRoles.create({ userId: user.id, roleId: role.id }));
+
+    return { data: { id: user.id, email: user.email, status: user.status } };
+  }
+
+  async login(email: string, password: string, context: { ip?: string; userAgent?: string | null }) {
+    const user = await this.users.findOne({ where: { email: email.trim().toLowerCase() } });
+    if (!user || user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
+      throw new UnauthorizedException('Invalid credentials.');
+    }
+
+    const valid = await argon2.verify(user.passwordHash, password);
+    if (!valid) throw new UnauthorizedException('Invalid credentials.');
+
+    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: ['role'] });
+    const roleCodes = roles.map((item) => item.role.code);
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, roles: roleCodes },
+      { secret: process.env.JWT_ACCESS_SECRET, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m' },
+    );
+    const refreshToken = randomBytes(48).toString('base64url');
+
+    await this.sessions.save(this.sessions.create({
+      userId: user.id,
+      refreshTokenHash: this.hashToken(refreshToken),
+      ipAddress: context.ip ?? null,
+      userAgent: context.userAgent ?? null,
+      expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+    }));
+
+    user.lastLoginAt = new Date();
+    await this.users.save(user);
+
+    return { data: { accessToken, refreshToken, user: { id: user.id, email: user.email, roles: roleCodes } } };
+  }
+
+  async refresh(refreshToken: string) {
+    const session = await this.sessions.findOne({ where: { refreshTokenHash: this.hashToken(refreshToken) } });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Invalid refresh token.');
+    }
+
+    const user = await this.users.findOneBy({ id: session.userId });
+    if (!user || user.status === UserStatus.BLOCKED || user.status === UserStatus.DELETED) {
+      throw new UnauthorizedException('Invalid refresh token.');
+    }
+
+    const roles = await this.userRoles.find({ where: { userId: user.id }, relations: ['role'] });
+    const roleCodes = roles.map((item) => item.role.code);
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, roles: roleCodes },
+      { secret: process.env.JWT_ACCESS_SECRET, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m' },
+    );
+    session.lastUsedAt = new Date();
+    await this.sessions.save(session);
+    return { data: { accessToken } };
+  }
+
+  async logout(refreshToken: string) {
+    const session = await this.sessions.findOne({ where: { refreshTokenHash: this.hashToken(refreshToken) } });
+    if (session && !session.revokedAt) {
+      session.revokedAt = new Date();
+      await this.sessions.save(session);
+    }
+    return { data: { success: true } };
+  }
+
+  private hashToken(token: string) {
+    return createHash('sha256').update(token).digest('hex');
+  }
+}
