@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module';
 import { PropertiesModule } from './properties/properties.module';
 import { UsersModule } from './users/users.module';
 import { ListingsModule } from './listings/listings.module';
+import { PropertySearchModule } from './search/property-search.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { ListingsModule } from './listings/listings.module';
     PropertiesModule,
     UsersModule,
     ListingsModule,
+    PropertySearchModule,
     HealthModule,
   ],
 })
