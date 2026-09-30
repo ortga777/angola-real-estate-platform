@@ -13,6 +13,8 @@ permissions:
 
 env:
   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/angola_real_estate_ci
+  JWT_ACCESS_SECRET: ci-only-jwt-secret-change-me-32-bytes-minimum
+  CORS_ORIGINS: http://localhost:3001
 
 concurrency:
   group: backend-ci-${{ github.ref }}
@@ -62,6 +64,9 @@ jobs:
 
       - name: Unit tests
         run: npm test -- --runInBand
+
+      - name: E2E tests
+        run: npm run test:e2e -- --runInBand
 
       - name: Build
         run: npm run build
