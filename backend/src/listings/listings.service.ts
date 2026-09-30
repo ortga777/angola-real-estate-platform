@@ -12,7 +12,6 @@ import {
   ListingEntity,
   ListingStatus,
   ListingType,
-  RentalPeriod,
 } from './entities';
 
 @Injectable()
@@ -25,8 +24,7 @@ export class ListingsService {
   ) {}
 
   async create(user: AuthenticatedUser, dto: CreateListingDto) {
-    const propertyResult = await this.properties.findOne(dto.propertyId);
-    const property = propertyResult.data;
+    await this.properties.findOne(dto.propertyId);
     if (!(await this.propertyPolicy.can({ userId: user.sub, roles: user.roles }, 'create_listing', dto.propertyId))) {
       throw new BadRequestException('You are not authorized to create a listing for this property.');
     }
