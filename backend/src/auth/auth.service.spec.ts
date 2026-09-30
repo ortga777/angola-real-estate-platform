@@ -16,6 +16,7 @@ describe('AuthService', () => {
     create: jest.fn((value) => value),
   };
   const jwt = { signAsync: jest.fn().mockResolvedValue('access-token') };
+  const dataSource = { transaction: jest.fn() };
 
   let service: AuthService;
 
@@ -29,6 +30,7 @@ describe('AuthService', () => {
       userRoles as never,
       sessions as never,
       jwt as never,
+      dataSource as never,
     );
   });
 
