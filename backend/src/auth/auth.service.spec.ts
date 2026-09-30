@@ -22,6 +22,9 @@ describe('AuthService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    dataSource.transaction.mockImplementation(async (callback: (manager: any) => unknown) => callback({
+      getRepository: (entity: unknown) => entity,
+    }));
     process.env.JWT_ACCESS_SECRET = 'test-secret';
     service = new AuthService(
       users as never,
