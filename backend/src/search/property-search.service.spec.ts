@@ -1,6 +1,5 @@
 import { ListingStatus } from '../listings/entities/listing.entity';
 import { PropertyStatus, PropertyType } from '../properties/entities/property.entity';
-import { SearchPropertiesDto } from './dto/search-properties.dto';
 import { PropertySearchService } from './property-search.service';
 
 describe('PropertySearchService', () => {
