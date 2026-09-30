@@ -53,7 +53,9 @@ describe('ListingsService', () => {
       },
     );
 
-    expect(result.data.status).toBe(ListingStatus.DRAFT);
-    expect(result.data.createdById).toBe('agent-1');
+    expect(result.data).toMatchObject({
+      status: ListingStatus.DRAFT,
+      createdById: 'agent-1',
+    });
   });
 });
