@@ -253,6 +253,7 @@ Implementation status is tracked separately from product vision. Planned functio
 - Make CI reliable
 - Fix existing test/build issues
 - Validate database migrations
+- Seed required system roles
 - Establish security baseline
 - Establish development/staging/production configuration
 - Define production readiness gates
@@ -310,7 +311,7 @@ Implementation status is tracked separately from product vision. Planned functio
 ## Status
 
 **Product direction:** Production-grade SaaS  
-**Development stage:** Foundation and stabilization  
+**Development stage:** Foundation and stabilization — CI green, migration validation and system-role seeding in progress  
 **Public launch:** Not yet approved  
 **Production readiness:** Must be demonstrated through testing and validation
 
