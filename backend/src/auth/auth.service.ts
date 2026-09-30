@@ -18,6 +18,7 @@ export class AuthService {
     @InjectRepository(RoleEntity) private readonly roles: Repository<RoleEntity>,
     @InjectRepository(UserRoleEntity) private readonly userRoles: Repository<UserRoleEntity>,
     @InjectRepository(UserSessionEntity) private readonly sessions: Repository<UserSessionEntity>,
+    private readonly dataSource: DataSource,
     private readonly jwt: JwtService,
   ) {}
 
