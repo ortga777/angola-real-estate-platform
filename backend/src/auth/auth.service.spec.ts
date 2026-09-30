@@ -32,8 +32,8 @@ describe('AuthService', () => {
       roles as never,
       userRoles as never,
       sessions as never,
-      jwt as never,
       dataSource as never,
+      jwt as never,
     );
   });
 
