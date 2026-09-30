@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
+import { AuthThrottlerGuard } from './auth/guards/auth-throttler.guard';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { PropertiesModule } from './properties/properties.module';
@@ -22,6 +23,6 @@ import { PropertySearchModule } from './search/property-search.module';
     PropertySearchModule,
     HealthModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: AuthThrottlerGuard }],
 })
 export class AppModule {}
