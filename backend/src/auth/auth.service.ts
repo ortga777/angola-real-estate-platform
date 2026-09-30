@@ -3,7 +3,7 @@ import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { ProfileEntity } from '../database/entities/profile.entity';
 import { RoleCode, RoleEntity } from '../database/entities/role.entity';
 import { UserRoleEntity } from '../database/entities/user-role.entity';
@@ -28,18 +28,25 @@ export class AuthService {
     });
     if (existing) throw new ConflictException('Unable to create account with the supplied credentials.');
 
-    const user = await this.users.save(this.users.create({
-      email: normalizedEmail,
-      phone: phone ?? null,
-      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
-      status: UserStatus.PENDING,
-    }));
+    return this.dataSource.transaction(async (manager) => {
+      const userRepository = manager.getRepository(UserEntity);
+      const profileRepository = manager.getRepository(ProfileEntity);
+      const roleRepository = manager.getRepository(RoleEntity);
+      const userRoleRepository = manager.getRepository(UserRoleEntity);
 
-    await this.profiles.save(this.profiles.create({ userId: user.id }));
-    const role = await this.roles.findOneByOrFail({ code: RoleCode.CONSUMER });
-    await this.userRoles.save(this.userRoles.create({ userId: user.id, roleId: role.id }));
+      const user = await userRepository.save(userRepository.create({
+        email: normalizedEmail,
+        phone: phone ?? null,
+        passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+        status: UserStatus.PENDING,
+      }));
 
-    return { data: { id: user.id, email: user.email, status: user.status } };
+      await profileRepository.save(profileRepository.create({ userId: user.id }));
+      const role = await roleRepository.findOneByOrFail({ code: RoleCode.CONSUMER });
+      await userRoleRepository.save(userRoleRepository.create({ userId: user.id, roleId: role.id }));
+
+      return { data: { id: user.id, email: user.email, status: user.status } };
+    });
   }
 
   async login(email: string, password: string, context: { ip?: string; userAgent?: string | null }) {
