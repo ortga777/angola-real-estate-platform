@@ -46,6 +46,8 @@
     "typeorm-ts-node-commonjs": "^0.3.20",
     "@eslint/js": "^9.39.5",
     "typescript-eslint": "^8.44.0",
-    "ts-node": "^10.9.2"
+    "ts-node": "^10.9.2",
+    "supertest": "^7.1.4",
+    "@types/supertest": "^6.0.3"
   }
 }
