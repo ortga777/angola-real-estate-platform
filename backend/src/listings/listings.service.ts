@@ -43,7 +43,7 @@ export class ListingsService {
       listingType: dto.listingType,
       status: ListingStatus.DRAFT,
       price: String(dto.price),
-      currency: dto.currency ?? 'AOA',
+      currency: dto.currency,
       rentalPeriod: dto.rentalPeriod ?? null,
       title: dto.title,
       description: dto.description ?? null,
