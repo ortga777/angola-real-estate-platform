@@ -31,9 +31,10 @@ export class ResourceAuthorizationGuard implements CanActivate {
     const user = request.user;
     if (!user?.sub) throw new ForbiddenException('Authorization context is missing.');
 
-    const resourceId = metadata.idParam
+    const rawResourceId = metadata.idParam
       ? request.params?.[metadata.idParam]
       : undefined;
+    const resourceId = Array.isArray(rawResourceId) ? rawResourceId[0] : rawResourceId;
 
     const allowed = await this.authorization.can(
       { userId: user.sub, roles: user.roles },
